@@ -31,6 +31,7 @@ A small workshop of single-purpose web apps — plain HTML, CSS and JavaScript, 
 
 1. Create a new folder at the root (e.g. `my-app/`) with its own `index.html`.
 2. Copy one `<li>` in the Projects list in the root `index.html`, point it at the new folder, and update the name and description.
+3. Add a preview: screenshot the app at 1280×800 and save it as `assets/previews/<name>-480` and `<name>-800`, each as `.jpg` and `.avif` (e.g. `sips -Z 800 -s format jpeg` and `ffmpeg -c:v libsvtav1 -crf 34`). The Projects screen shows the preview and the name; the description stays in the markup for screen readers and crawlers.
 
 The list is plain markup rather than JavaScript-generated, so it still renders with scripting disabled and is visible to crawlers.
 

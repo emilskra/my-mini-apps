@@ -350,59 +350,108 @@
       }
     }
 
-    /* ---------- PROJECTS ---------- */
-    .entries {
+    /* ---------- PROJECTS: each app shown, not described ---------- */
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    /* sizing lives on the section so the fullpage fit below can read it too */
+    #projects {
+      --cols: 3;
+      --rows: 2;
+      --gap-x: clamp(1.1rem, 2.4vw, 2.2rem);
+      --gap-y: clamp(1rem, 3.4svh, 2rem);
+      --label: 2.9rem;
+    }
+    #projects:has(.shelf > li:nth-child(7)) { --rows: 3; }
+    @media (max-width: 899px) {
+      #projects { --cols: 2; --rows: 3; --label: 2.5rem; }
+      #projects:has(.shelf > li:nth-child(7)) { --rows: 4; }
+    }
+    .shelf {
       list-style: none;
       margin: 0;
       padding: 0;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
-      column-gap: clamp(2rem, 5vw, 4.5rem);
+      grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+      grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+      gap: var(--gap-y) var(--gap-x);
     }
-    .entries li { border-bottom: 1px solid var(--line-gold); }
-    .entries li:first-child { border-top: 1px solid var(--line-gold); }
-    @media (min-width: 52rem) {
-      .entries li:nth-child(2) { border-top: 1px solid var(--line-gold); }
-    }
-    .entry {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      align-items: start;
-      column-gap: 1.5rem;
-      height: 100%;
-      padding: clamp(1rem, 3svh, 1.6rem) 0;
+    .shelf li { display: flex; min-height: 0; }
+
+    .card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
       color: var(--ink);
       text-decoration: none;
+      border-radius: 12px;
     }
-    .entry-body {
-      transition: transform 0.32s var(--settle);
+    .card-shot {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      border-radius: 10px;
+      background: rgb(42 34 5 / 0.1);
+      box-shadow:
+        0 1px 2px rgb(42 34 5 / 0.14),
+        0 12px 28px -14px rgb(42 34 5 / 0.45);
+      transition: transform 0.45s var(--settle), box-shadow 0.45s var(--settle);
     }
-    .entry-name {
+    /* a hairline drawn over the screenshot, so light apps keep an edge on the gold */
+    .card-shot::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 1px rgb(42 34 5 / 0.16);
+      pointer-events: none;
+    }
+    .card-shot picture { display: contents; }
+    .card-shot img {
       display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      transition: transform 0.7s var(--settle);
+    }
+    .card-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.8rem;
+      min-height: var(--label);
+      padding-top: 0.55rem;
+    }
+    .card-name {
       margin: 0;
       font-family: var(--ff-display);
       font-weight: 500;
-      font-size: clamp(1.45rem, min(2.4vw, 4.2svh), 2rem);
-      line-height: 1.06;
-      letter-spacing: -0.015em;
+      font-size: clamp(1.1rem, min(1.7vw, 3.1svh), 1.4rem);
+      line-height: 1.1;
+      letter-spacing: -0.012em;
     }
-    .entry-desc {
-      display: block;
-      margin: 0.45rem 0 0;
-      max-width: var(--measure);
-      font-size: 1rem;
-      line-height: 1.5;
-      color: var(--ink-soft);
-    }
-    .entry-arrow {
-      margin-top: 0.3rem;
-      font-size: 1.3rem;
+    .card-arrow {
+      font-size: 1.15rem;
       color: var(--ink-soft);
       transition: transform 0.32s var(--settle), color 0.2s ease;
     }
+    .card:focus-visible { outline-offset: 6px; }
     @media (hover: hover) {
-      .entry:hover .entry-body { transform: translateX(8px); }
-      .entry:hover .entry-arrow { transform: translate(4px, -4px); color: var(--ink); }
+      .card:hover .card-shot {
+        transform: translateY(-4px);
+        box-shadow:
+          0 2px 4px rgb(42 34 5 / 0.14),
+          0 22px 36px -16px rgb(42 34 5 / 0.5);
+      }
+      .card:hover .card-shot img { transform: scale(1.025); }
+      .card:hover .card-arrow { transform: translate(3px, -3px); color: var(--ink); }
     }
 
     /* ---------- BLOG + CONNECT: short copy, given the whole screen ---------- */
@@ -497,6 +546,39 @@
         scroll-snap-stop: always;
       }
       .site-nav { position: fixed; }
+
+      /*
+        Projects is pinned to one screen. The shelf asks for the height its
+        16:10 previews want and gets at most what the screen has left; on a
+        short window the previews crop from the bottom instead of overflowing.
+      */
+      #projects {
+        height: 100vh;
+        height: 100svh;
+        container-type: inline-size;
+        grid-template-rows: minmax(0, 1fr);
+      }
+      #projects .screen-inner {
+        --inner-w: min(1120px, 100cqw);
+        --card-w: calc((var(--inner-w) - (var(--cols) - 1) * var(--gap-x)) / var(--cols));
+        height: 100%;
+        display: grid;
+        grid-template-rows: auto minmax(0, calc(var(--rows) * (var(--card-w) * 0.625 + var(--label)) + (var(--rows) - 1) * var(--gap-y)));
+        align-content: center;
+      }
+      /*
+        The frame is a size container, so the shelf can work out how wide its
+        columns may be before the previews would have to leave 16:10. On a
+        short window the grid narrows instead of cropping the screenshots.
+      */
+      #projects .shelf-frame { container-type: size; }
+      #projects .shelf {
+        height: 100%;
+        width: min(100%, calc(
+          var(--cols) * ((100cqh - (var(--rows) - 1) * var(--gap-y)) / var(--rows) - var(--label)) * 1.6
+          + (var(--cols) - 1) * var(--gap-x)));
+      }
+      #projects .card-shot { aspect-ratio: auto; flex: 1 1 0; min-height: 0; }
     }
 
     /* ---------- one authored moment: the art settles, the name resolves ---------- */
@@ -591,63 +673,111 @@
     <section class="screen screen--gold" id="projects" data-tone="gold" aria-labelledby="projects-h" tabindex="-1">
       <div class="screen-inner">
         <h2 id="projects-h">Small apps, <em>built to be useful.</em></h2>
-        <!-- To add an app: copy one <li> and point it at the new folder. -->
-        <ul class="entries">
+        <!--
+          To add an app: copy one <li>, point it at the new folder, and add a
+          1280x800 screenshot as assets/previews/<name>-{480,800}.{avif,jpg}.
+          Seven or more apps add a row on their own (see .shelf in the CSS).
+        -->
+        <div class="shelf-frame">
+        <ul class="shelf">
           <li>
-            <a class="entry" href="drift/">
-              <span class="entry-body">
-                <h3 class="entry-name">Sideways</h3>
-                <span class="entry-desc">An open parking lot, a winding circuit, and a car that likes to slide. A little drift playground with nowhere to be and nothing to beat.</span>
+            <a class="card" href="drift/">
+              <span class="card-shot">
+                <picture>
+                  <source type="image/avif" srcset="assets/previews/drift-480.avif 480w, assets/previews/drift-800.avif 800w" sizes="(min-width: 900px) 340px, 50vw" />
+                  <img src="assets/previews/drift-800.jpg" srcset="assets/previews/drift-480.jpg 480w, assets/previews/drift-800.jpg 800w" sizes="(min-width: 900px) 340px, 50vw"
+                       width="800" height="500" loading="lazy" decoding="async" alt="" />
+                </picture>
               </span>
-              <svg class="icon entry-arrow" aria-hidden="true"><use href="#i-arrow-out" /></svg>
+              <span class="card-title">
+                <h3 class="card-name">Sideways</h3>
+                <svg class="icon card-arrow" aria-hidden="true"><use href="#i-arrow-out" /></svg>
+              </span>
+              <span class="visually-hidden">An open parking lot, a winding circuit, and a car that likes to slide. A little drift playground with nowhere to be and nothing to beat.</span>
             </a>
           </li>
           <li>
-            <a class="entry" href="matches/">
-              <span class="entry-body">
-                <h3 class="entry-name">Matches</h3>
-                <span class="entry-desc">Train willpower by doing something deliberately meaningless — the William James method: take out 50 matches one by one, then put them all back.</span>
+            <a class="card" href="matches/">
+              <span class="card-shot">
+                <picture>
+                  <source type="image/avif" srcset="assets/previews/matches-480.avif 480w, assets/previews/matches-800.avif 800w" sizes="(min-width: 900px) 340px, 50vw" />
+                  <img src="assets/previews/matches-800.jpg" srcset="assets/previews/matches-480.jpg 480w, assets/previews/matches-800.jpg 800w" sizes="(min-width: 900px) 340px, 50vw"
+                       width="800" height="500" loading="lazy" decoding="async" alt="" />
+                </picture>
               </span>
-              <svg class="icon entry-arrow" aria-hidden="true"><use href="#i-arrow-out" /></svg>
+              <span class="card-title">
+                <h3 class="card-name">Matches</h3>
+                <svg class="icon card-arrow" aria-hidden="true"><use href="#i-arrow-out" /></svg>
+              </span>
+              <span class="visually-hidden">Train willpower by doing something deliberately meaningless — the William James method: take out 50 matches one by one, then put them all back.</span>
             </a>
           </li>
           <li>
-            <a class="entry" href="floor_planner/floor-planner.html">
-              <span class="entry-body">
-                <h3 class="entry-name">Floor Planner</h3>
-                <span class="entry-desc">Drop in a floor plan, calibrate the scale, and arrange furniture at real-world sizes before moving a single thing.</span>
+            <a class="card" href="floor_planner/floor-planner.html">
+              <span class="card-shot">
+                <picture>
+                  <source type="image/avif" srcset="assets/previews/floor-planner-480.avif 480w, assets/previews/floor-planner-800.avif 800w" sizes="(min-width: 900px) 340px, 50vw" />
+                  <img src="assets/previews/floor-planner-800.jpg" srcset="assets/previews/floor-planner-480.jpg 480w, assets/previews/floor-planner-800.jpg 800w" sizes="(min-width: 900px) 340px, 50vw"
+                       width="800" height="500" loading="lazy" decoding="async" alt="" />
+                </picture>
               </span>
-              <svg class="icon entry-arrow" aria-hidden="true"><use href="#i-arrow-out" /></svg>
+              <span class="card-title">
+                <h3 class="card-name">Floor Planner</h3>
+                <svg class="icon card-arrow" aria-hidden="true"><use href="#i-arrow-out" /></svg>
+              </span>
+              <span class="visually-hidden">Drop in a floor plan, calibrate the scale, and arrange furniture at real-world sizes before moving a single thing.</span>
             </a>
           </li>
           <li>
-            <a class="entry" href="resume_builder/">
-              <span class="entry-body">
-                <h3 class="entry-name">Resume Typesetter</h3>
-                <span class="entry-desc">Fill in your details on the left, watch a LaTeX-style résumé typeset itself on a letter page on the right, then print straight to PDF.</span>
+            <a class="card" href="resume_builder/">
+              <span class="card-shot">
+                <picture>
+                  <source type="image/avif" srcset="assets/previews/resume-480.avif 480w, assets/previews/resume-800.avif 800w" sizes="(min-width: 900px) 340px, 50vw" />
+                  <img src="assets/previews/resume-800.jpg" srcset="assets/previews/resume-480.jpg 480w, assets/previews/resume-800.jpg 800w" sizes="(min-width: 900px) 340px, 50vw"
+                       width="800" height="500" loading="lazy" decoding="async" alt="" />
+                </picture>
               </span>
-              <svg class="icon entry-arrow" aria-hidden="true"><use href="#i-arrow-out" /></svg>
+              <span class="card-title">
+                <h3 class="card-name">Resume Typesetter</h3>
+                <svg class="icon card-arrow" aria-hidden="true"><use href="#i-arrow-out" /></svg>
+              </span>
+              <span class="visually-hidden">Fill in your details on the left, watch a LaTeX-style résumé typeset itself on a letter page on the right, then print straight to PDF.</span>
             </a>
           </li>
           <li>
-            <a class="entry" href="forethought/">
-              <span class="entry-body">
-                <h3 class="entry-name">Forethought</h3>
-                <span class="entry-desc">Twelve two-minute games for the habits behind good planning — say “I don’t know”, go to the source, run a pre-mortem, think one step past the obvious.</span>
+            <a class="card" href="forethought/">
+              <span class="card-shot">
+                <picture>
+                  <source type="image/avif" srcset="assets/previews/forethought-480.avif 480w, assets/previews/forethought-800.avif 800w" sizes="(min-width: 900px) 340px, 50vw" />
+                  <img src="assets/previews/forethought-800.jpg" srcset="assets/previews/forethought-480.jpg 480w, assets/previews/forethought-800.jpg 800w" sizes="(min-width: 900px) 340px, 50vw"
+                       width="800" height="500" loading="lazy" decoding="async" alt="" />
+                </picture>
               </span>
-              <svg class="icon entry-arrow" aria-hidden="true"><use href="#i-arrow-out" /></svg>
+              <span class="card-title">
+                <h3 class="card-name">Forethought</h3>
+                <svg class="icon card-arrow" aria-hidden="true"><use href="#i-arrow-out" /></svg>
+              </span>
+              <span class="visually-hidden">Twelve two-minute games for the habits behind good planning — say “I don’t know”, go to the source, run a pre-mortem, think one step past the obvious.</span>
             </a>
           </li>
           <li>
-            <a class="entry" href="chess_openings/">
-              <span class="entry-body">
-                <h3 class="entry-name">Opening Drills</h3>
-                <span class="entry-desc">Learn the Caro-Kann, the French and White&rsquo;s classic gambits move by move. The board plays the other side; leave the book and the move is taken back and explained.</span>
+            <a class="card" href="chess_openings/">
+              <span class="card-shot">
+                <picture>
+                  <source type="image/avif" srcset="assets/previews/chess-480.avif 480w, assets/previews/chess-800.avif 800w" sizes="(min-width: 900px) 340px, 50vw" />
+                  <img src="assets/previews/chess-800.jpg" srcset="assets/previews/chess-480.jpg 480w, assets/previews/chess-800.jpg 800w" sizes="(min-width: 900px) 340px, 50vw"
+                       width="800" height="500" loading="lazy" decoding="async" alt="" />
+                </picture>
               </span>
-              <svg class="icon entry-arrow" aria-hidden="true"><use href="#i-arrow-out" /></svg>
+              <span class="card-title">
+                <h3 class="card-name">Opening Drills</h3>
+                <svg class="icon card-arrow" aria-hidden="true"><use href="#i-arrow-out" /></svg>
+              </span>
+              <span class="visually-hidden">Learn the Caro-Kann, the French and White&rsquo;s classic gambits move by move. The board plays the other side; leave the book and the move is taken back and explained.</span>
             </a>
           </li>
         </ul>
+        </div>
       </div>
     </section>
 
