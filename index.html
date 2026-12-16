@@ -31,36 +31,22 @@
   <!--
     The hero art is the LCP element, so preload the crop this viewport will
     actually use. Three art-directed crops, each cut from the illustration's
-    native height so nothing is ever upscaled at build time: 3:2 landscape,
-    4:5 portrait, 9:16 phone.
+    native height so nothing is upscaled at build time: 3:2 landscape, 4:5
+    portrait, 9:16 phone.
 
-    Selection keys off the aspect of the HERO BOX, not the viewport. The box is
-    min-height: clamp(30rem, 88svh, 62rem), so:
-      * below 1128px tall the box is 88svh and box aspect = viewport aspect / 0.88;
-        crop boundaries at the geometric means of 1.5/0.8/0.5625 land on
-        viewport aspect 0.964 and 0.591.
-      * at or above 1128px tall the box is capped at 62rem (992px), so the box
-        aspect is width / 992 and only width matters (1088px and 666px).
-    Keep these in sync with .hero's min-height and with the <picture> below.
+    The hero is now exactly one screen, so its box has the viewport's aspect.
+    Crop boundaries sit at the geometric means of 1.5 / 0.8 / 0.5625:
+    1.095 and 0.671. Keep these in sync with the <picture> below.
   -->
-  <link rel="preload" as="image" type="image/avif" media="(min-height: 1128px) and (min-width: 1088px)"
+  <link rel="preload" as="image" type="image/avif" media="(min-aspect-ratio: 1095/1000)"
         imagesrcset="assets/hero-wide-768.avif 768w, assets/hero-wide-1152.avif 1152w, assets/hero-wide-1536.avif 1536w"
         imagesizes="100vw" />
-  <link rel="preload" as="image" type="image/avif" media="(min-height: 1128px) and (min-width: 666px) and (max-width: 1087px)"
+  <link rel="preload" as="image" type="image/avif" media="(max-aspect-ratio: 1094/1000) and (min-aspect-ratio: 671/1000)"
         imagesrcset="assets/hero-mid-576.avif 576w, assets/hero-mid-819.avif 819w"
         imagesizes="100vw" />
-  <link rel="preload" as="image" type="image/avif" media="(min-height: 1128px) and (max-width: 665px)"
+  <link rel="preload" as="image" type="image/avif" media="(max-aspect-ratio: 670/1000)"
         imagesrcset="assets/hero-tall-432.avif 432w, assets/hero-tall-576.avif 576w"
-        imagesizes="110vw" />
-  <link rel="preload" as="image" type="image/avif" media="(max-height: 1127px) and (min-aspect-ratio: 241/250)"
-        imagesrcset="assets/hero-wide-768.avif 768w, assets/hero-wide-1152.avif 1152w, assets/hero-wide-1536.avif 1536w"
-        imagesizes="100vw" />
-  <link rel="preload" as="image" type="image/avif" media="(max-height: 1127px) and (max-aspect-ratio: 240/250) and (min-aspect-ratio: 591/1000)"
-        imagesrcset="assets/hero-mid-576.avif 576w, assets/hero-mid-819.avif 819w"
-        imagesizes="100vw" />
-  <link rel="preload" as="image" type="image/avif" media="(max-height: 1127px) and (max-aspect-ratio: 590/1000)"
-        imagesrcset="assets/hero-tall-432.avif 432w, assets/hero-tall-576.avif 576w"
-        imagesizes="110vw" />
+        imagesizes="125vw" />
 
   <style>
     :root {
@@ -68,23 +54,36 @@
       --scrim-rgb: 10 42 68;
       --sky-mid: #2f8fce;
       --sky-light: #7cc0e4;
+      --night: #143a5c;
+      --night-deep: #0d2b45;
       --gold-rgb: 242 193 46;
       --gold: rgb(var(--gold-rgb));
       --ink: #2a2205;
       --ink-soft: #5a4d1a;
       --ink-deep: #1b1603;
       --cream: #fdf6e3;
+      --cream-soft: #c9d8e4;
+      --paper-ink-soft: #5e5431;
       --line-gold: rgba(90, 70, 8, 0.28);
+      --line-cream: rgba(90, 70, 8, 0.18);
+      --line-night: rgba(253, 246, 227, 0.2);
 
       --ff-display: "Fraunces", Georgia, serif;
       --ff-body: "Hanken Grotesk", system-ui, sans-serif;
 
       --pad-x: clamp(1.4rem, 5vw, 4rem);
+      --nav-h: 4.6rem;
       --measure: 34rem;
+      --glide: cubic-bezier(0.65, 0, 0.35, 1);
+      --settle: cubic-bezier(0.2, 0.7, 0.2, 1);
     }
 
     * { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; }
+    html {
+      -webkit-text-size-adjust: 100%;
+      background: var(--gold);
+      scrollbar-color: rgb(42 34 5 / 0.35) transparent;
+    }
     body {
       margin: 0;
       color: var(--ink);
@@ -96,20 +95,26 @@
       text-rendering: optimizeLegibility;
     }
     a { color: inherit; }
+    ::selection { background: var(--ink); color: var(--gold); }
+    .screen--night ::selection { background: var(--cream); color: var(--night); }
 
     /* one focus treatment, tuned per surface so it is always visible */
-    :where(a, button, summary):focus-visible {
+    :where(a, button):focus-visible {
       outline: 3px solid var(--ink);
       outline-offset: 4px;
       border-radius: 3px;
     }
-    .hero :where(a, button):focus-visible { outline-color: var(--cream); }
+    :where(.screen--sky, .screen--night) :where(a, button):focus-visible,
+    body:where([data-tone="sky"], [data-tone="night"]) .site-nav :where(a):focus-visible {
+      outline-color: var(--cream);
+    }
+    .screen:focus { outline: none; }
 
     .skip {
-      position: absolute;
+      position: fixed;
       left: 50%;
       top: 0;
-      z-index: 20;
+      z-index: 40;
       transform: translate(-50%, -120%);
       background: var(--ink);
       color: var(--cream);
@@ -121,18 +126,124 @@
     }
     .skip:focus-visible { transform: translate(-50%, 0); outline-offset: -6px; }
 
-    /* ---------- HERO: the painting, seen whole ---------- */
-    .hero {
-      position: relative;
-      isolation: isolate;
-      display: grid;
-      grid-template-rows: auto 1fr;
-      min-height: clamp(30rem, 88svh, 62rem);
+    .icon { width: 1em; height: 1em; flex: none; }
+
+    /* ---------- nav: one bar, re-inked for whichever screen it sits over ---------- */
+    .site-nav {
+      position: absolute;
+      inset: 0 0 auto;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      height: var(--nav-h);
       padding:
-        max(0.4rem, env(safe-area-inset-top))
+        env(safe-area-inset-top)
         max(var(--pad-x), env(safe-area-inset-right))
-        clamp(1.5rem, 4vw, 2.5rem)
+        0
         max(var(--pad-x), env(safe-area-inset-left));
+      color: var(--cream);
+      transition: color 0.45s ease;
+    }
+    body[data-tone="gold"] .site-nav,
+    body[data-tone="cream"] .site-nav { color: var(--ink); }
+
+    .brand {
+      font-family: var(--ff-display);
+      font-size: 1.12rem;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      text-decoration: none;
+      white-space: nowrap;
+      padding: 0.6rem 0;
+      opacity: 0;
+      transform: translateY(-4px);
+      pointer-events: none;
+      transition: opacity 0.4s ease, transform 0.5s var(--settle);
+    }
+    body:not([data-tone="sky"]) .brand {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+    }
+    .site-nav nav { margin-left: auto; }
+    @media (max-width: 719px) {
+      .brand { display: none; }
+    }
+
+    .menu {
+      display: flex;
+      align-items: center;
+      gap: clamp(0.1rem, 2.4vw, 2.6rem);
+      margin-right: calc(clamp(0.45rem, 1.1vw, 0.8rem) * -1);
+    }
+    .menu a {
+      position: relative;
+      padding: 0.72rem clamp(0.45rem, 1.1vw, 0.8rem);
+      font-weight: 500;
+      font-size: clamp(0.95rem, 1.1vw, 1.02rem);
+      letter-spacing: 0.01em;
+      text-decoration: none;
+    }
+    body[data-tone="sky"] .menu a { text-shadow: 0 1px 3px rgb(var(--scrim-rgb) / 0.45); }
+    .menu a::after {
+      content: "";
+      position: absolute;
+      left: clamp(0.45rem, 1.1vw, 0.8rem);
+      right: clamp(0.45rem, 1.1vw, 0.8rem);
+      bottom: 0.42rem;
+      height: 2px;
+      border-radius: 2px;
+      background: currentColor;
+      transform: scaleX(0);
+      transition: transform 0.28s var(--settle);
+    }
+    .menu a[aria-current]::after { transform: scaleX(1); }
+    @media (hover: hover) {
+      .menu a:hover::after { transform: scaleX(1); }
+    }
+
+    /* ---------- screens: each one is exactly a viewport ---------- */
+    .screen {
+      position: relative;
+      min-height: 100vh;
+      min-height: 100svh;
+      display: grid;
+      padding:
+        calc(var(--nav-h) + env(safe-area-inset-top) + clamp(1rem, 4svh, 2.5rem))
+        max(var(--pad-x), env(safe-area-inset-right))
+        max(clamp(2rem, 6svh, 3.5rem), env(safe-area-inset-bottom))
+        max(var(--pad-x), env(safe-area-inset-left));
+    }
+    .screen--gold { background: var(--gold); }
+    .screen--cream { background: var(--cream); }
+    .screen--night { background: var(--night); color: var(--cream); }
+
+    .screen-inner {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      align-self: center;
+    }
+
+    .screen h2 {
+      margin: 0 0 clamp(1.4rem, 4svh, 2.6rem);
+      font-family: var(--ff-display);
+      font-weight: 400;
+      font-size: clamp(2.2rem, min(5.4vw, 8.4svh), 4.4rem);
+      line-height: 1.02;
+      letter-spacing: -0.026em;
+      text-wrap: balance;
+    }
+    .screen h2 em { font-style: italic; }
+
+    /* ---------- HOME: the painting, seen whole ---------- */
+    .screen--sky {
+      isolation: isolate;
+      grid-template-rows: 1fr auto;
+      padding-top: calc(var(--nav-h) + env(safe-area-inset-top) + clamp(1.5rem, 7svh, 4.5rem));
+      color: var(--ink);
       /* stands in for the art while it loads, and if it never arrives */
       background: linear-gradient(180deg, var(--sky-mid) 0%, var(--sky-light) 52%, var(--gold) 63%);
     }
@@ -147,14 +258,13 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center top;
+      /*
+        The boy sits at ~75% of every crop. Trimming mostly from the top of the
+        sky keeps him well clear of the intro text at the foot of the screen.
+      */
+      object-position: center 60%;
     }
-    /*
-      Atmospheric deepening at the top of the sky. This is what guarantees the
-      nav and headline a contrast floor no matter which crop the viewport picks —
-      the previous build let the painted snowline decide, and the snow won.
-    */
-    .hero::before {
+    .screen--sky::before {
       content: "";
       position: absolute;
       inset: 0;
@@ -162,10 +272,9 @@
       pointer-events: none;
       background:
         /*
-          Graded as a deep zenith easing toward the horizon. The plateau through
-          10-30% is deliberate: the nav and both lines of the headline sit in that
-          band, and an even grade keeps the headline reading as one unit instead of
-          the second line washing out where the painted sky lightens.
+          Deep zenith easing toward the horizon. The plateau through 10-30% is
+          where the nav and both headline lines sit, so the headline reads as one
+          unit instead of the second line washing out where the sky lightens.
         */
         linear-gradient(180deg,
           rgb(var(--scrim-rgb) / 0.74) 0%,
@@ -176,56 +285,16 @@
           rgb(var(--scrim-rgb) / 0.10) 48%,
           rgb(var(--scrim-rgb) / 0) 56%),
         /*
-          The painted field runs from rgb(190 160 60) at the left edge to
-          rgb(242 193 46) at centre-right, so no flat colour can meet it without a
-          seam. Dissolve the base of the art into the page gold instead. Both stops
-          name the same triple so it fades through gold, never through grey. Kept
-          under 6% so it stays below the boy at every crop.
+          The painted field runs from rgb(190 160 60) at the left edge to the page
+          gold at centre-right. Below the boy, settle it into flat gold so the
+          intro line has an even plate to sit on. Both stops name the same triple
+          so it fades through gold, never through grey.
         */
         linear-gradient(180deg,
-          rgb(var(--gold-rgb) / 0) 94.4%,
-          rgb(var(--gold-rgb) / 1) 100%);
+          rgb(var(--gold-rgb) / 0) 79%,
+          rgb(var(--gold-rgb) / 0.9) 100%);
     }
 
-    /* ---------- nav ---------- */
-    .nav {
-      display: flex;
-      justify-content: flex-end;
-      padding-block: clamp(0.9rem, 2.2vw, 1.5rem);
-    }
-    .menu {
-      display: flex;
-      align-items: center;
-      gap: clamp(0.1rem, 2.4vw, 2.6rem);
-    }
-    .menu a {
-      position: relative;
-      padding: 0.72rem clamp(0.45rem, 1.1vw, 0.8rem);
-      color: var(--cream);
-      font-weight: 500;
-      font-size: clamp(0.95rem, 1.1vw, 1.02rem);
-      letter-spacing: 0.01em;
-      text-decoration: none;
-      text-shadow: 0 1px 3px rgb(var(--scrim-rgb) / 0.45);
-    }
-    .menu a::after {
-      content: "";
-      position: absolute;
-      left: clamp(0.45rem, 1.1vw, 0.8rem);
-      right: clamp(0.45rem, 1.1vw, 0.8rem);
-      bottom: 0.42rem;
-      height: 2px;
-      border-radius: 2px;
-      background: currentColor;
-      transform: scaleX(0);
-      transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
-    }
-    .menu a[aria-current]::after { transform: scaleX(1); }
-    @media (hover: hover) {
-      .menu a:hover::after { transform: scaleX(1); }
-    }
-
-    /* ---------- headline, in the sky ---------- */
     .hero-title {
       align-self: start;
       margin: 0;
@@ -233,33 +302,34 @@
       font-family: var(--ff-display);
       font-optical-sizing: auto;
       font-weight: 400;
-      font-size: clamp(2.3rem, 4.9vw, 4.35rem);
+      font-size: clamp(2.4rem, min(5.2vw, 9svh), 5rem);
       line-height: 1.0;
       letter-spacing: -0.022em;
       color: var(--cream);
       text-shadow: 0 2px 18px rgb(var(--scrim-rgb) / 0.4);
     }
 
-    /* ---------- intro plate, on flat gold ---------- */
-    .intro {
-      padding: clamp(2.4rem, 6vw, 4rem) var(--pad-x) clamp(2rem, 5vw, 3rem);
-      border-bottom: 1px solid var(--line-gold);
+    .hero-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1.2rem 2rem;
     }
     .lead {
       margin: 0;
-      max-width: 28rem;
+      max-width: 27em;
       font-family: var(--ff-display);
       font-weight: 400;
-      font-size: clamp(1.35rem, 2.6vw, 1.95rem);
-      line-height: 1.28;
+      font-size: clamp(1.2rem, min(1.9vw, 3.3svh), 1.6rem);
+      line-height: 1.3;
       letter-spacing: -0.012em;
-      color: var(--ink);
+      text-wrap: pretty;
     }
+
     .socials {
       display: flex;
-      flex-wrap: wrap;
-      gap: 0.8rem;
-      margin-top: clamp(1.6rem, 3.4vw, 2.2rem);
+      gap: 0.7rem;
     }
     .socials a {
       display: grid;
@@ -280,82 +350,95 @@
       }
     }
 
-    /* ---------- sections ---------- */
-    .section {
-      padding: clamp(3rem, 8vw, 5.5rem) var(--pad-x);
-      border-top: 1px solid var(--line-gold);
+    /* ---------- PROJECTS ---------- */
+    .entries {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
+      column-gap: clamp(2rem, 5vw, 4.5rem);
     }
-    .section:first-of-type { border-top: 0; }
-    .section-inner { max-width: 940px; margin: 0 auto; }
-    .section h2 {
-      margin: 0 0 clamp(1.4rem, 3vw, 2.2rem);
-      font-family: var(--ff-display);
-      font-weight: 400;
-      font-size: clamp(2.1rem, 5vw, 3.2rem);
-      line-height: 1.04;
-      letter-spacing: -0.022em;
-      color: var(--ink);
-      text-wrap: balance;
+    .entries li { border-bottom: 1px solid var(--line-gold); }
+    .entries li:first-child { border-top: 1px solid var(--line-gold); }
+    @media (min-width: 52rem) {
+      .entries li:nth-child(2) { border-top: 1px solid var(--line-gold); }
     }
-    .section h2 em { font-style: italic; }
-
-    /* ---------- project list ---------- */
-    .entries { list-style: none; margin: 0; padding: 0; }
     .entry {
-      position: relative;
       display: grid;
       grid-template-columns: 1fr auto;
-      align-items: center;
-      column-gap: clamp(1rem, 4vw, 2rem);
-      padding: clamp(1.2rem, 3vw, 1.7rem) 0;
-      border-top: 1px solid var(--line-gold);
+      align-items: start;
+      column-gap: 1.5rem;
+      height: 100%;
+      padding: clamp(1rem, 3svh, 1.6rem) 0;
       color: var(--ink);
       text-decoration: none;
     }
-    .entries li:last-child .entry { border-bottom: 1px solid var(--line-gold); }
     .entry-body {
-      /* transform, not padding: the old build reflowed the row on every hover */
-      transition: transform 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
+      transition: transform 0.32s var(--settle);
     }
     .entry-name {
       display: block;
       margin: 0;
       font-family: var(--ff-display);
       font-weight: 500;
-      font-size: clamp(1.5rem, 4vw, 2.1rem);
+      font-size: clamp(1.45rem, min(2.4vw, 4.2svh), 2rem);
       line-height: 1.06;
       letter-spacing: -0.015em;
     }
     .entry-desc {
       display: block;
-      margin: 0.4rem 0 0;
+      margin: 0.45rem 0 0;
       max-width: var(--measure);
       font-size: 1rem;
       line-height: 1.5;
       color: var(--ink-soft);
     }
     .entry-arrow {
-      font-size: 1.25rem;
-      line-height: 1;
+      margin-top: 0.3rem;
+      font-size: 1.3rem;
       color: var(--ink-soft);
-      transition: transform 0.32s cubic-bezier(0.2, 0.7, 0.2, 1), color 0.2s ease;
+      transition: transform 0.32s var(--settle), color 0.2s ease;
     }
     @media (hover: hover) {
-      .entry:hover .entry-body { transform: translateX(9px); }
+      .entry:hover .entry-body { transform: translateX(8px); }
       .entry:hover .entry-arrow { transform: translate(4px, -4px); color: var(--ink); }
     }
 
-    /* ---------- prose blocks ---------- */
-    .prose { max-width: var(--measure); font-size: 1.12rem; line-height: 1.62; color: var(--ink-soft); }
+    /* ---------- BLOG + CONNECT: short copy, given the whole screen ---------- */
+    .prose {
+      max-width: var(--measure);
+      font-size: 1.15rem;
+      line-height: 1.62;
+    }
     .prose p { margin: 0; }
+
+    /* blog: the heading takes the left, the note answers it on the right */
+    @media (min-width: 60rem) {
+      .split {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+        align-items: end;
+        column-gap: clamp(3rem, 7vw, 6rem);
+      }
+      .split h2 {
+        margin: 0;
+        font-size: clamp(3rem, min(6.6vw, 11svh), 6rem);
+        line-height: 0.98;
+      }
+      .split .prose { padding-bottom: 0.6rem; }
+    }
+    .screen--cream .prose { color: var(--paper-ink-soft); }
+    .screen--night .prose { color: var(--cream-soft); }
+
     .cta {
       display: inline-flex;
       align-items: center;
-      gap: 0.5rem;
-      margin-top: 1.7rem;
-      padding: 0.85rem 1.5rem;
+      gap: 0.55rem;
+      margin-top: 1.9rem;
+      padding: 0.9rem 1.55rem;
       font-weight: 600;
-      font-size: 0.95rem;
+      font-size: 0.97rem;
       letter-spacing: 0.01em;
       text-decoration: none;
       color: var(--cream);
@@ -363,13 +446,61 @@
       border-radius: 999px;
       transition: background-color 0.2s ease, transform 0.2s ease;
     }
+    .cta .icon { transition: transform 0.25s var(--settle); }
+    .screen--night .cta { color: var(--night-deep); background: var(--cream); }
     @media (hover: hover) {
       .cta:hover { background: var(--ink-deep); transform: translateY(-2px); }
+      .cta:hover .icon { transform: translateX(3px); }
+      .screen--night .cta:hover { background: #fff; }
+    }
+
+    .screen--night { grid-template-rows: 1fr auto; }
+    .channels {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem 2.2rem;
+      margin: clamp(2rem, 6svh, 3.2rem) 0 0;
+      padding: clamp(1.2rem, 3svh, 1.6rem) 0 0;
+      border-top: 1px solid var(--line-night);
+    }
+    .channels a {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.55rem 0;
+      font-weight: 500;
+      text-decoration: underline;
+      text-decoration-color: transparent;
+      text-underline-offset: 0.3em;
+      text-decoration-thickness: 1.5px;
+      transition: text-decoration-color 0.2s ease;
+    }
+    .channels svg { width: 19px; height: 19px; opacity: 0.85; }
+    @media (hover: hover) {
+      .channels a:hover { text-decoration-color: currentColor; }
+    }
+    .foot {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      font-size: 0.88rem;
+      color: var(--cream-soft);
+    }
+
+    /* ---------- fullpage mode: one gesture, one screen ---------- */
+    @media (min-width: 720px) and (min-height: 560px) {
+      html { scroll-snap-type: y mandatory; }
+      html.is-gliding { scroll-snap-type: none; }
+      .screen {
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
+      }
+      .site-nav { position: fixed; }
     }
 
     /* ---------- one authored moment: the art settles, the name resolves ---------- */
     @media (prefers-reduced-motion: no-preference) {
-      html { scroll-behavior: smooth; }
       .hero-art img { animation: settle 1.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
       .hero-title { animation: resolve 1s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both; }
       @keyframes settle {
@@ -383,59 +514,21 @@
     }
   </style>
 </head>
-<body>
+<body data-tone="sky">
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-arrow-out" viewBox="0 0 24 24"><path d="M7 17 17 7M8.5 7H17v8.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-linkedin" viewBox="0 0 24 24"><path fill="currentColor" d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3V9zm6 0h3.8v1.7h.05c.53-.95 1.83-1.95 3.77-1.95 4.03 0 4.78 2.5 4.78 5.75V21h-4v-5.3c0-1.27-.02-2.9-1.77-2.9-1.77 0-2.04 1.38-2.04 2.8V21H9V9z"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6 8-6"/></g></symbol>
+    <symbol id="i-telegram" viewBox="0 0 24 24"><path fill="currentColor" d="M21.9 4.3 18.6 19c-.24 1.1-.9 1.37-1.82.85l-5.03-3.7-2.43 2.34c-.27.27-.5.5-1.02.5l.36-5.14L18.02 6.5c.4-.36-.09-.56-.63-.2L6.85 13.2l-4.9-1.53c-1.07-.34-1.09-1.07.22-1.58l19.16-7.4c.89-.33 1.67.2 1.57 1.6z"/></symbol>
+  </svg>
 
   <a class="skip" href="#main">Skip to content</a>
 
-  <header class="hero" id="home">
-    <div class="hero-art">
-      <picture>
-        <!-- tall viewports: the hero box is height-capped, so only width decides -->
-        <source media="(min-height: 1128px) and (min-width: 1088px)" type="image/avif"
-                srcset="assets/hero-wide-768.avif 768w, assets/hero-wide-1152.avif 1152w, assets/hero-wide-1536.avif 1536w"
-                sizes="100vw" />
-        <source media="(min-height: 1128px) and (min-width: 1088px)" type="image/jpeg"
-                srcset="assets/hero-wide-768.jpg 768w, assets/hero-wide-1152.jpg 1152w, assets/hero-wide-1536.jpg 1536w"
-                sizes="100vw" />
-        <source media="(min-height: 1128px) and (min-width: 666px)" type="image/avif"
-                srcset="assets/hero-mid-576.avif 576w, assets/hero-mid-819.avif 819w"
-                sizes="100vw" />
-        <source media="(min-height: 1128px) and (min-width: 666px)" type="image/jpeg"
-                srcset="assets/hero-mid-576.jpg 576w, assets/hero-mid-819.jpg 819w"
-                sizes="100vw" />
-        <source media="(min-height: 1128px)" type="image/avif"
-                srcset="assets/hero-tall-432.avif 432w, assets/hero-tall-576.avif 576w"
-                sizes="110vw" />
-        <source media="(min-height: 1128px)" type="image/jpeg"
-                srcset="assets/hero-tall-432.jpg 432w, assets/hero-tall-576.jpg 576w"
-                sizes="110vw" />
-
-        <!-- otherwise the box is 88svh, so viewport aspect predicts its shape -->
-        <source media="(min-aspect-ratio: 241/250)" type="image/avif"
-                srcset="assets/hero-wide-768.avif 768w, assets/hero-wide-1152.avif 1152w, assets/hero-wide-1536.avif 1536w"
-                sizes="100vw" />
-        <source media="(min-aspect-ratio: 241/250)" type="image/jpeg"
-                srcset="assets/hero-wide-768.jpg 768w, assets/hero-wide-1152.jpg 1152w, assets/hero-wide-1536.jpg 1536w"
-                sizes="100vw" />
-        <source media="(min-aspect-ratio: 591/1000)" type="image/avif"
-                srcset="assets/hero-mid-576.avif 576w, assets/hero-mid-819.avif 819w"
-                sizes="100vw" />
-        <source media="(min-aspect-ratio: 591/1000)" type="image/jpeg"
-                srcset="assets/hero-mid-576.jpg 576w, assets/hero-mid-819.jpg 819w"
-                sizes="100vw" />
-        <!-- phones: the box is taller than the 9:16 crop, so it renders wider than 100vw -->
-        <source type="image/avif"
-                srcset="assets/hero-tall-432.avif 432w, assets/hero-tall-576.avif 576w"
-                sizes="110vw" />
-        <source type="image/jpeg"
-                srcset="assets/hero-tall-432.jpg 432w, assets/hero-tall-576.jpg 576w"
-                sizes="110vw" />
-        <img src="assets/background.jpg" width="1536" height="1024" fetchpriority="high"
-             alt="Painted illustration: a boy in a blue cap sits in a golden field, looking toward snow-capped mountains above a small village." />
-      </picture>
-    </div>
-
-    <nav class="nav" aria-label="Sections">
+  <header class="site-nav">
+    <a class="brand" href="#home" tabindex="-1">Emil Agamamedov</a>
+    <nav aria-label="Sections">
       <div class="menu">
         <a href="#home" aria-current="location">Home</a>
         <a href="#projects">Projects</a>
@@ -443,32 +536,60 @@
         <a href="#connect">Connect</a>
       </div>
     </nav>
-
-    <h1 class="hero-title">Hi, I&rsquo;m Emil Agamamedov.</h1>
   </header>
 
-  <main id="main">
+  <main id="main" tabindex="-1">
 
-    <div class="intro">
-      <p class="lead">
-        Software Engineer and Tech Lead with over 10 years of experience. This is my personal site.
-      </p>
-      <div class="socials">
-        <a href="https://www.linkedin.com/in/emilagamam/" target="_blank" rel="noopener" aria-label="LinkedIn">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3V9zm6 0h3.8v1.7h.05c.53-.95 1.83-1.95 3.77-1.95 4.03 0 4.78 2.5 4.78 5.75V21h-4v-5.3c0-1.27-.02-2.9-1.77-2.9-1.77 0-2.04 1.38-2.04 2.8V21H9V9z"/></svg>
-        </a>
-        <a href="mailto:emilagamamedov@gmail.com" aria-label="Email">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6 8-6"/></svg>
-        </a>
-        <a href="https://t.me/emil_hacker" target="_blank" rel="noopener" aria-label="Telegram">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.6 19c-.24 1.1-.9 1.37-1.82.85l-5.03-3.7-2.43 2.34c-.27.27-.5.5-1.02.5l.36-5.14L18.02 6.5c.4-.36-.09-.56-.63-.2L6.85 13.2l-4.9-1.53c-1.07-.34-1.09-1.07.22-1.58l19.16-7.4c.89-.33 1.67.2 1.57 1.6z"/></svg>
-        </a>
+    <!-- ============ HOME ============ -->
+    <section class="screen screen--sky" id="home" data-tone="sky" aria-labelledby="home-h" tabindex="-1">
+      <div class="hero-art">
+        <picture>
+          <!-- the hero is one viewport, so viewport aspect picks the crop -->
+          <source media="(min-aspect-ratio: 1095/1000)" type="image/avif"
+                  srcset="assets/hero-wide-768.avif 768w, assets/hero-wide-1152.avif 1152w, assets/hero-wide-1536.avif 1536w"
+                  sizes="100vw" />
+          <source media="(min-aspect-ratio: 1095/1000)" type="image/jpeg"
+                  srcset="assets/hero-wide-768.jpg 768w, assets/hero-wide-1152.jpg 1152w, assets/hero-wide-1536.jpg 1536w"
+                  sizes="100vw" />
+          <source media="(min-aspect-ratio: 671/1000)" type="image/avif"
+                  srcset="assets/hero-mid-576.avif 576w, assets/hero-mid-819.avif 819w"
+                  sizes="100vw" />
+          <source media="(min-aspect-ratio: 671/1000)" type="image/jpeg"
+                  srcset="assets/hero-mid-576.jpg 576w, assets/hero-mid-819.jpg 819w"
+                  sizes="100vw" />
+          <!-- phones: the screen is taller than the 9:16 crop, so it renders wider than 100vw -->
+          <source type="image/avif"
+                  srcset="assets/hero-tall-432.avif 432w, assets/hero-tall-576.avif 576w"
+                  sizes="125vw" />
+          <source type="image/jpeg"
+                  srcset="assets/hero-tall-432.jpg 432w, assets/hero-tall-576.jpg 576w"
+                  sizes="125vw" />
+          <img src="assets/background.jpg" width="1536" height="1024" fetchpriority="high"
+               alt="Painted illustration: a boy in a blue cap sits in a golden field, looking toward snow-capped mountains above a small village." />
+        </picture>
       </div>
-    </div>
+
+      <h1 class="hero-title" id="home-h">Hi, I&rsquo;m Emil Agamamedov.</h1>
+
+      <div class="hero-foot">
+        <p class="lead">Software Engineer and Tech Lead with over 10 years of experience. This is my personal site.</p>
+        <div class="socials">
+          <a href="https://www.linkedin.com/in/emilagamam/" target="_blank" rel="noopener" aria-label="LinkedIn">
+            <svg aria-hidden="true"><use href="#i-linkedin" /></svg>
+          </a>
+          <a href="mailto:emilagamamedov@gmail.com" aria-label="Email">
+            <svg aria-hidden="true"><use href="#i-mail" /></svg>
+          </a>
+          <a href="https://t.me/emil_hacker" target="_blank" rel="noopener" aria-label="Telegram">
+            <svg aria-hidden="true"><use href="#i-telegram" /></svg>
+          </a>
+        </div>
+      </div>
+    </section>
 
     <!-- ============ PROJECTS ============ -->
-    <section class="section" id="projects" aria-labelledby="projects-h">
-      <div class="section-inner">
+    <section class="screen screen--gold" id="projects" data-tone="gold" aria-labelledby="projects-h" tabindex="-1">
+      <div class="screen-inner">
         <h2 id="projects-h">Small apps, <em>built to be useful.</em></h2>
         <!-- To add an app: copy one <li> and point it at the new folder. -->
         <ul class="entries">
@@ -478,7 +599,7 @@
                 <h3 class="entry-name">Matches</h3>
                 <span class="entry-desc">Train willpower by doing something deliberately meaningless — the William James method: take out 50 matches one by one, then put them all back.</span>
               </span>
-              <span class="entry-arrow" aria-hidden="true">&#8599;</span>
+              <svg class="icon entry-arrow" aria-hidden="true"><use href="#i-arrow-out" /></svg>
             </a>
           </li>
           <li>
@@ -487,7 +608,7 @@
                 <h3 class="entry-name">Floor Planner</h3>
                 <span class="entry-desc">Drop in a floor plan, calibrate the scale, and arrange furniture at real-world sizes before moving a single thing.</span>
               </span>
-              <span class="entry-arrow" aria-hidden="true">&#8599;</span>
+              <svg class="icon entry-arrow" aria-hidden="true"><use href="#i-arrow-out" /></svg>
             </a>
           </li>
           <li>
@@ -496,7 +617,7 @@
                 <h3 class="entry-name">Resume Typesetter</h3>
                 <span class="entry-desc">Fill in your details on the left, watch a LaTeX-style résumé typeset itself on a letter page on the right, then print straight to PDF.</span>
               </span>
-              <span class="entry-arrow" aria-hidden="true">&#8599;</span>
+              <svg class="icon entry-arrow" aria-hidden="true"><use href="#i-arrow-out" /></svg>
             </a>
           </li>
           <li>
@@ -505,7 +626,7 @@
                 <h3 class="entry-name">Forethought</h3>
                 <span class="entry-desc">Twelve two-minute games for the habits behind good planning — say “I don’t know”, go to the source, run a pre-mortem, think one step past the obvious.</span>
               </span>
-              <span class="entry-arrow" aria-hidden="true">&#8599;</span>
+              <svg class="icon entry-arrow" aria-hidden="true"><use href="#i-arrow-out" /></svg>
             </a>
           </li>
           <li>
@@ -514,7 +635,7 @@
                 <h3 class="entry-name">Opening Drills</h3>
                 <span class="entry-desc">Learn the Caro-Kann, the French and White&rsquo;s classic gambits move by move. The board plays the other side; leave the book and the move is taken back and explained.</span>
               </span>
-              <span class="entry-arrow" aria-hidden="true">&#8599;</span>
+              <svg class="icon entry-arrow" aria-hidden="true"><use href="#i-arrow-out" /></svg>
             </a>
           </li>
         </ul>
@@ -522,49 +643,167 @@
     </section>
 
     <!-- ============ BLOG ============ -->
-    <section class="section" id="blog" aria-labelledby="blog-h">
-      <div class="section-inner">
+    <section class="screen screen--cream" id="blog" data-tone="cream" aria-labelledby="blog-h" tabindex="-1">
+      <div class="screen-inner split">
         <h2 id="blog-h">Nothing on the blog yet.</h2>
         <div class="prose">
           <p>Thoughts on engineering, products, and life are on the way — what works, what breaks, and what I&rsquo;d do differently. First post soon.</p>
-          <a class="cta" href="mailto:emilagamamedov@gmail.com?subject=Notify%20me%20about%20the%20blog">Ping me when it&rsquo;s live &rarr;</a>
+          <a class="cta" href="mailto:emilagamamedov@gmail.com?subject=Notify%20me%20about%20the%20blog">Ping me when it&rsquo;s live <svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg></a>
         </div>
       </div>
     </section>
 
     <!-- ============ CONNECT ============ -->
-    <section class="section" id="connect" aria-labelledby="connect-h">
-      <div class="section-inner">
+    <section class="screen screen--night" id="connect" data-tone="night" aria-labelledby="connect-h" tabindex="-1">
+      <div class="screen-inner">
         <h2 id="connect-h">Open to new opportunities.</h2>
         <div class="prose">
           <p>I&rsquo;m always happy to talk about interesting problems, products, and collaborations. The fastest way to reach me is email.</p>
-          <a class="cta" href="mailto:emilagamamedov@gmail.com?subject=Hello%20Emil">Get in touch &rarr;</a>
+          <a class="cta" href="mailto:emilagamamedov@gmail.com?subject=Hello%20Emil">Get in touch <svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg></a>
         </div>
+        <ul class="channels">
+          <li><a href="mailto:emilagamamedov@gmail.com"><svg aria-hidden="true"><use href="#i-mail" /></svg>emilagamamedov@gmail.com</a></li>
+          <li><a href="https://www.linkedin.com/in/emilagamam/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-linkedin" /></svg>LinkedIn</a></li>
+          <li><a href="https://t.me/emil_hacker" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-telegram" /></svg>Telegram</a></li>
+        </ul>
       </div>
+      <p class="foot">Emil Agamamedov · emiliskra.dev</p>
     </section>
 
   </main>
 
   <script>
-    // Mark the nav link whose section is currently in view.
-    const links = [...document.querySelectorAll(".menu a")];
-    const byHref = new Map(links.map((l) => [l.getAttribute("href"), l]));
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          const active = byHref.get("#" + entry.target.id);
-          if (!active) continue;
-          for (const link of links) link.removeAttribute("aria-current");
-          active.setAttribute("aria-current", "location");
+    (() => {
+      const root = document.documentElement;
+      const screens = [...document.querySelectorAll(".screen")];
+      const links = [...document.querySelectorAll(".menu a")];
+      const fullpage = matchMedia("(min-width: 720px) and (min-height: 560px)");
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
+      /* ---------- which screen is on stage: nav ink + current link ---------- */
+      const setActive = (screen) => {
+        document.body.dataset.tone = screen.dataset.tone;
+        for (const link of links) {
+          if (link.getAttribute("href") === "#" + screen.id) link.setAttribute("aria-current", "location");
+          else link.removeAttribute("aria-current");
         }
-      },
-      { rootMargin: "-45% 0px -45% 0px" }
-    );
-    for (const id of ["home", "projects", "blog", "connect"]) {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    }
+      };
+      // The screen behind the nav decides its ink, so it flips the moment
+      // the next screen slides under it, not when that screen fills the view.
+      const nav = document.querySelector(".site-nav");
+      let active = null, queued = false;
+      const sync = () => {
+        queued = false;
+        const probe = scrollY + nav.offsetHeight / 2;
+        const screen = screens.findLast((s) => s.offsetTop <= probe) || screens[0];
+        if (screen !== active) setActive((active = screen));
+      };
+      const queue = () => { if (!queued) { queued = true; requestAnimationFrame(sync); } };
+      addEventListener("scroll", queue, { passive: true });
+      addEventListener("resize", queue);
+      sync();
+
+      /* ---------- the glide between screens ---------- */
+      let gliding = false;
+      const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+      const indexNow = () => {
+        const mid = scrollY + innerHeight / 2;
+        let i = screens.findIndex((s) => s.offsetTop + s.offsetHeight > mid);
+        return i === -1 ? screens.length - 1 : i;
+      };
+
+      const goTo = (i, { focus = false } = {}) => {
+        i = Math.max(0, Math.min(screens.length - 1, i));
+        const screen = screens[i];
+        const from = scrollY;
+        const to = screen.offsetTop;
+        const done = () => {
+          gliding = false;
+          root.classList.remove("is-gliding");
+          if (focus) screen.focus({ preventScroll: true });
+        };
+        if (Math.abs(to - from) < 2) return done();
+        if (reduced.matches) {
+          scrollTo({ top: to, behavior: "instant" });
+          return done();
+        }
+        gliding = true;
+        root.classList.add("is-gliding");
+        const duration = Math.min(1100, 720 + Math.abs(to - from) * 0.12);
+        const start = performance.now();
+        const step = (now) => {
+          const t = Math.min(1, (now - start) / duration);
+          scrollTo({ top: from + (to - from) * ease(t), behavior: "instant" });
+          if (t < 1) requestAnimationFrame(step);
+          else done();
+        };
+        requestAnimationFrame(step);
+      };
+
+      // A screen taller than the viewport (short windows) scrolls natively
+      // until its edge, then the next gesture glides on.
+      const roomInside = (dir) => {
+        const s = screens[indexNow()];
+        if (dir > 0) return s.offsetTop + s.offsetHeight - (scrollY + innerHeight) > 2;
+        return scrollY - s.offsetTop > 2;
+      };
+
+      /* ---------- wheel / trackpad: one gesture, one screen ---------- */
+      let lastTime = 0, lastAbs = 0, spent = false, travel = 0;
+      addEventListener("wheel", (e) => {
+        if (!fullpage.matches || e.ctrlKey) return;
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+        const dir = Math.sign(e.deltaY);
+        if (!dir) return;
+        if (!gliding && roomInside(dir)) return;
+        e.preventDefault();
+
+        // Trackpad momentum keeps firing for a second or more after a swipe.
+        // A new gesture shows up as a pause or a sudden jump in force.
+        const now = performance.now();
+        const abs = Math.abs(e.deltaY);
+        if (now - lastTime > 160 || abs > lastAbs * 1.6 + 6) { spent = false; travel = 0; }
+        lastTime = now;
+        lastAbs = abs;
+        if (spent || gliding) return;
+
+        travel += e.deltaY;
+        if (Math.abs(travel) < 18) return;
+        spent = true;
+        travel = 0;
+        goTo(indexNow() + dir);
+      }, { passive: false });
+
+      /* ---------- keyboard ---------- */
+      addEventListener("keydown", (e) => {
+        if (!fullpage.matches || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (e.target.closest("input, textarea, select, [contenteditable]")) return;
+        const map = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, " ": e.shiftKey ? -1 : 1 };
+        let target = null;
+        if (e.key in map) {
+          if (roomInside(map[e.key])) return;
+          target = indexNow() + map[e.key];
+        } else if (e.key === "Home") target = 0;
+        else if (e.key === "End") target = screens.length - 1;
+        if (target === null) return;
+        e.preventDefault();
+        if (!gliding) goTo(target);
+      });
+
+      /* ---------- in-page links ---------- */
+      document.addEventListener("click", (e) => {
+        const a = e.target.closest('a[href^="#"]');
+        if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        const id = a.getAttribute("href").slice(1);
+        const el = id === "main" ? screens[0] : document.getElementById(id);
+        const i = screens.indexOf(el);
+        if (i === -1) return;
+        e.preventDefault();
+        history.replaceState(null, "", i === 0 ? location.pathname + location.search : "#" + el.id);
+        goTo(i, { focus: true });
+      });
+    })();
   </script>
 </body>
 </html>
