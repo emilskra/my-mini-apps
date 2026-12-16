@@ -8,6 +8,7 @@ A small workshop of single-purpose web apps — plain HTML, CSS and JavaScript, 
 
 | App | What it does |
 | --- | --- |
+| [Sideways](drift/) | A top-down drift playground with a connected parking lot and circuit, handbrake slides, tire marks, and movable cones. No points, laps, or timers. |
 | [Matches](matches/) | Train willpower with William James's matchbox exercise — take out 50 matches one by one, bring them back, and log what tried to stop you. |
 | [Floor Planner](floor_planner/floor-planner.html) | Drop in a floor plan, calibrate the scale, and arrange furniture at real-world sizes before moving a single thing. |
 | [Resume Typesetter](resume_builder/) | Fill in your details on the left, watch a LaTeX-style résumé typeset itself on a letter page on the right, then print straight to PDF. |
@@ -18,6 +19,7 @@ A small workshop of single-purpose web apps — plain HTML, CSS and JavaScript, 
 
 ```
 /                  root landing page (routes to each app)
+/drift/            Sideways, the freestyle drift playground
 /matches/          the matches app
 /floor_planner/    the floor planner app
 /resume_builder/   the resume typesetter app
