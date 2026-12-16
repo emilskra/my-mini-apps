@@ -372,6 +372,8 @@
       #projects { --cols: 2; --rows: 3; --label: 2.5rem; }
       #projects:has(.shelf > li:nth-child(7)) { --rows: 4; }
     }
+    /* four apps or fewer: a 2x2 shelf, never a lone card on its own row */
+    #projects:not(:has(.shelf > li:nth-child(5))) { --cols: 2; --rows: 2; }
     .shelf {
       list-style: none;
       margin: 0;
@@ -581,6 +583,27 @@
       #projects .card-shot { aspect-ratio: auto; flex: 1 1 0; min-height: 0; }
     }
 
+    /*
+      With a 2x2 shelf on a wide screen, the heading moves beside it: stacked
+      above, the shelf would fill only the left half of the screen.
+    */
+    @media (min-width: 1000px) and (min-height: 560px) {
+      #projects:not(:has(.shelf > li:nth-child(5))) .screen-inner {
+        --head-w: clamp(16rem, calc(var(--inner-w) * 0.27), 21rem);
+        --split-gap: clamp(2.5rem, 5vw, 5rem);
+        --card-w: calc((var(--inner-w) - var(--head-w) - var(--split-gap) - var(--gap-x)) / 2);
+        grid-template-columns: var(--head-w) minmax(0, 1fr);
+        grid-template-rows: minmax(0, calc(2 * (var(--card-w) * 0.625 + var(--label)) + var(--gap-y)));
+        column-gap: var(--split-gap);
+      }
+      #projects:not(:has(.shelf > li:nth-child(5))) h2 {
+        align-self: start;
+        margin: -0.08em 0 0;
+        font-size: clamp(2.6rem, min(4.4vw, 8.4svh), 4.2rem);
+      }
+      #projects:not(:has(.shelf > li:nth-child(5))) .shelf { margin-left: auto; }
+    }
+
     /* ---------- one authored moment: the art settles, the name resolves ---------- */
     @media (prefers-reduced-motion: no-preference) {
       .hero-art img { animation: settle 1.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
@@ -697,22 +720,6 @@
             </a>
           </li>
           <li>
-            <a class="card" href="matches/">
-              <span class="card-shot">
-                <picture>
-                  <source type="image/avif" srcset="assets/previews/matches-480.avif 480w, assets/previews/matches-800.avif 800w" sizes="(min-width: 900px) 340px, 50vw" />
-                  <img src="assets/previews/matches-800.jpg" srcset="assets/previews/matches-480.jpg 480w, assets/previews/matches-800.jpg 800w" sizes="(min-width: 900px) 340px, 50vw"
-                       width="800" height="500" loading="lazy" decoding="async" alt="" />
-                </picture>
-              </span>
-              <span class="card-title">
-                <h3 class="card-name">Matches</h3>
-                <svg class="icon card-arrow" aria-hidden="true"><use href="#i-arrow-out" /></svg>
-              </span>
-              <span class="visually-hidden">Train willpower by doing something deliberately meaningless — the William James method: take out 50 matches one by one, then put them all back.</span>
-            </a>
-          </li>
-          <li>
             <a class="card" href="floor_planner/floor-planner.html">
               <span class="card-shot">
                 <picture>
@@ -742,22 +749,6 @@
                 <svg class="icon card-arrow" aria-hidden="true"><use href="#i-arrow-out" /></svg>
               </span>
               <span class="visually-hidden">Fill in your details on the left, watch a LaTeX-style résumé typeset itself on a letter page on the right, then print straight to PDF.</span>
-            </a>
-          </li>
-          <li>
-            <a class="card" href="forethought/">
-              <span class="card-shot">
-                <picture>
-                  <source type="image/avif" srcset="assets/previews/forethought-480.avif 480w, assets/previews/forethought-800.avif 800w" sizes="(min-width: 900px) 340px, 50vw" />
-                  <img src="assets/previews/forethought-800.jpg" srcset="assets/previews/forethought-480.jpg 480w, assets/previews/forethought-800.jpg 800w" sizes="(min-width: 900px) 340px, 50vw"
-                       width="800" height="500" loading="lazy" decoding="async" alt="" />
-                </picture>
-              </span>
-              <span class="card-title">
-                <h3 class="card-name">Forethought</h3>
-                <svg class="icon card-arrow" aria-hidden="true"><use href="#i-arrow-out" /></svg>
-              </span>
-              <span class="visually-hidden">Twelve two-minute games for the habits behind good planning — say “I don’t know”, go to the source, run a pre-mortem, think one step past the obvious.</span>
             </a>
           </li>
           <li>
